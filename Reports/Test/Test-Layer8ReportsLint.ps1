@@ -286,9 +286,11 @@ if ($SelfTest) {
             $empty = '<Report tile_All="0" tile_Failed="0" />'
             $failedOnly = '<Report tile_All="0" tile_Failed="1"><List_Collection><List List_Result="Failed to connect" /></List_Collection></Report>'
             $mixed = '<Report tile_All="1" tile_Failed="1"><List_Collection><List List_Result="Ended" /><List List_Result="Failed to connect" /></List_Collection></Report>'
+            $failedElement = '<Report><List_Collection><List><List_Result>Failed to connect</List_Result></List></List_Collection></Report>'
             if ((Get-SiteCount $empty 'Remote control sessions') -eq 0 -and
                 (Get-SiteCount $failedOnly 'Remote control sessions') -eq 1 -and
                 (Get-SiteCount $mixed 'Remote control sessions') -eq 2 -and
+                (Get-SiteCount $failedElement 'Remote control sessions') -eq 1 -and
                 (Get-SiteCount '<Report tile_All="3" />' 'Who changed what') -eq 3) {
                 Add-Result PASS 'Get-SiteCount' 'SELF' 'counts all remote sessions, including failed attempts'
             } else { Add-Result FAIL 'Get-SiteCount' 'SELF' 'incorrect remote session or site report count' }

@@ -312,7 +312,7 @@ foreach ($item in @($items | Where-Object { $counters.ContainsKey($_.Name) })) {
 # Whole-site reports as the limited user. The count is the report's first number tile (tile_All), or its rows.
 function Get-SiteCount([string]$XmlText, [string]$Report) {
     $x = [xml]$XmlText
-    if ($Report -eq 'Remote control sessions') { return @($x.SelectNodes("//@*[local-name()='List_Result']")).Count }
+    if ($Report -eq 'Remote control sessions') { return @($x.SelectNodes("//*[local-name()='List_Result'] | //@*[local-name()='List_Result']")).Count }
     $v = $x.DocumentElement.GetAttribute('tile_All')
     if ($v -match '\d') { [int]($v -replace '\D', '') } else { @($x.SelectNodes("//@*[local-name()='List_Name']")).Count }
 }
