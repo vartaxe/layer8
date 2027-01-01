@@ -274,6 +274,19 @@ else { Add-Result FAIL 'Rdl\*.rdl' 'R07' ("stale: " + (($out -split "`r?`n") | W
 
 if ($SelfTest) {
     Write-Host "== Self test (broken on purpose)" -ForegroundColor Cyan
+    $timingPath = Join-Path $PSScriptRoot 'Invoke-Layer8Queries.ps1'
+    $timingErrors = $null
+    $timingAst = [System.Management.Automation.Language.Parser]::ParseFile($timingPath, [ref]$null, [ref]$timingErrors)
+    $freeText = $timingAst.Find({ param($node) $node -is [System.Management.Automation.Language.ForEachStatementAst] -and $node.Extent.Text -match "foreach\s*\(\s*\`$n\s+in\s+'KB'" }, $true)
+    if ($timingErrors.Count -or -not $freeText) { Add-Result FAIL 'Invoke-Timed' 'SELF' 'free-text parameter binding not found' }
+    else {
+        $Sql = Read-Layer8Query (Join-Path $queryRoot 'RemoteControlSessions/Sessions.sql')
+        $cmd = New-Object System.Data.SqlClient.SqlCommand
+        . ([scriptblock]::Create($freeText.Extent.Text))
+        if ($cmd.Parameters.Contains('@Device') -and $cmd.Parameters['@Device'].Value -eq '' -and $cmd.Parameters['@Device'].Size -eq 200) {
+            Add-Result PASS 'Invoke-Timed' 'SELF' 'remote device filter is bound as blank text'
+        } else { Add-Result FAIL 'Invoke-Timed' 'SELF' 'remote device filter was not bound as blank text' }
+    }
     $renderPath = Join-Path $PSScriptRoot 'Test-Layer8ReportsRender.ps1'
     $parseErrors = $null
     $renderAst = [System.Management.Automation.Language.Parser]::ParseFile($renderPath, [ref]$null, [ref]$parseErrors)

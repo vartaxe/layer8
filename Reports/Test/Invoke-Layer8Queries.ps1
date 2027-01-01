@@ -93,7 +93,7 @@ function Invoke-Timed([string]$Sql) {
     if ($Sql -match '@UserName\b') { $null = $cmd.Parameters.Add('@UserName', [System.Data.SqlDbType]::NVarChar, 200); $cmd.Parameters['@UserName'].Value = $UserName }
     if ($Sql -match '@Program\b') { $null = $cmd.Parameters.Add('@Program', [System.Data.SqlDbType]::NVarChar, 200); $cmd.Parameters['@Program'].Value = '' }
     # Free-text searches left blank, and each Show choice at its widest, so the timing is the worst case.
-    foreach ($n in 'KB', 'Service', 'Folder', 'Item', 'Product', 'Flaw', 'Person', 'Find') {
+    foreach ($n in 'KB', 'Service', 'Folder', 'Item', 'Product', 'Flaw', 'Person', 'Find', 'Device') {
         if ($Sql -match "@$n\b") { $null = $cmd.Parameters.Add("@$n", [System.Data.SqlDbType]::NVarChar, 200); $cmd.Parameters["@$n"].Value = '' }
     }
     if ($Sql -match '@Show\b') { $null = $cmd.Parameters.Add('@Show', [System.Data.SqlDbType]::NVarChar, 10); $cmd.Parameters['@Show'].Value = 'All' }
