@@ -35,7 +35,7 @@ SELECT m.RecordID, m.MessageID, m.Time, m.Kind, ISNULL(m.ProcessID, 0) AS Proces
 INTO #Events
 FROM #Messages AS m
 LEFT JOIN #Texts AS t ON t.RecordID = m.RecordID;
-CREATE CLUSTERED INDEX IX_Events ON #Events (Who, Device, FromComputer, ProcessID, Time);
+CREATE NONCLUSTERED INDEX IX_Events ON #Events (Who, Device, FromComputer, ProcessID, Time);
 
 WITH Once AS (
     -- One session can write both kinds of start or end; within a minute that&apos;s one event, not two.

@@ -274,6 +274,10 @@ else { Add-Result FAIL 'Rdl\*.rdl' 'R07' ("stale: " + (($out -split "`r?`n") | W
 
 if ($SelfTest) {
     Write-Host "== Self test (broken on purpose)" -ForegroundColor Cyan
+    $sessionSql = Read-Layer8Query (Join-Path $queryRoot 'RemoteControlSessions/Sessions.sql')
+    if ($sessionSql -match '(?i)\bCREATE\s+NONCLUSTERED\s+INDEX\s+IX_Events\s+ON\s+#Events\s*\(\s*Who\s*,\s*Device\s*,\s*FromComputer\s*,\s*ProcessID\s*,\s*Time\s*\)') {
+        Add-Result PASS 'RemoteControlSessions\Sessions.sql' 'SELF' 'wide event key uses a nonclustered index'
+    } else { Add-Result FAIL 'RemoteControlSessions\Sessions.sql' 'SELF' 'wide event key must use a nonclustered index' }
     $timingPath = Join-Path $PSScriptRoot 'Invoke-Layer8Queries.ps1'
     $timingErrors = $null
     $timingAst = [System.Management.Automation.Language.Parser]::ParseFile($timingPath, [ref]$null, [ref]$timingErrors)
