@@ -15,7 +15,7 @@ WHERE sys.Name0 = @DeviceName
   AND ((ISNULL(sys.Obsolete0, 0) = 0 AND ISNULL(sys.Decommissioned0, 0) = 0) OR sys.ResourceID = TRY_CAST(@RecordID AS int))
 ORDER BY CASE WHEN sys.ResourceID = TRY_CAST(@RecordID AS int) THEN 0 ELSE 1 END, ISNULL(sys.Client0, 0) DESC, sys.ResourceID DESC;
 
-SELECT ISNULL(c.CollectionID, @FromColl) AS CollectionID, c.Name AS CollectionName
+SELECT c.CollectionID AS CollectionID, c.Name AS CollectionName
 FROM (VALUES (1)) AS one (n)
 OUTER APPLY (
     SELECT TOP (1) col.CollectionID, col.Name

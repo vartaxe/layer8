@@ -150,6 +150,9 @@ function Test-RdlFile([string]$Path) {
         if ($setName -ne 'AdminID' -and $q.SelectSingleNode('r:CommandText', $ns).InnerText -notmatch '@UserSIDs') { $bad += "R09 dataset $setName doesn't use @UserSIDs" }
         # R12: every field a dataset declares is in its query (the report server logs an error for one that isn't).
         $sqlText = $q.SelectSingleNode('r:CommandText', $ns).InnerText
+        if ($setName -eq 'LinkCollection' -and (Remove-SqlNoise $sqlText) -match '(?i)\b(?:ISNULL|COALESCE)\s*\(\s*c\.CollectionID\s*,\s*@FromColl\s*\)') {
+            $bad += 'R17 LinkCollection falls back to FromColl, which this user may not see'
+        }
         foreach ($df in $q.ParentNode.SelectNodes('r:Fields/r:Field/r:DataField', $ns)) {
             if ($sqlText -notmatch ('\b' + [regex]::Escape($df.InnerText) + '\b')) { $bad += "R12 dataset $setName declares field $($df.InnerText), which its query doesn't return" }
         }
@@ -312,6 +315,8 @@ if ($SelfTest) {
             @{ Rule = 'R16'; What = 'a table higher than its rows'; From = '<Height>0.5in</Height>'; To = '<Height>0.9in</Height>' }
             @{ Rule = 'R18'; What = 'a box wider than the paper'; From = '<Left>0in</Left><Height>0.4in</Height><Width>10in</Width>'; To = '<Left>0in</Left><Height>0.4in</Height><Width>10.001in</Width>' }
             @{ Rule = 'R17'; What = 'a device report''s click on a collection the user may not see'; Sample = 'Device details'; From = '=First(Fields!CollectionID.Value, &quot;LinkCollection&quot;)</Value>'; To = '=Parameters!FromColl.Value</Value>' }
+            @{ Rule = 'R17'; What = 'a device report''s collection falls back to an unchecked FromColl'; Sample = 'Device details'; From = 'SELECT c.CollectionID AS CollectionID, c.Name AS CollectionName'; To = 'SELECT ISNULL(c.CollectionID, @FromColl) AS CollectionID, c.Name AS CollectionName' }
+            @{ Rule = 'R17'; What = 'a device report''s collection coalesces to an unchecked FromColl'; Sample = 'Device one-pager'; From = 'SELECT c.CollectionID AS CollectionID, c.Name AS CollectionName'; To = 'SELECT COALESCE(c.CollectionID, @FromColl) AS CollectionID, c.Name AS CollectionName' }
         )
         $tmp = Join-Path $rdlDir ('l8lint-selftest-' + [guid]::NewGuid().ToString('N') + '.rdl')
         try {
