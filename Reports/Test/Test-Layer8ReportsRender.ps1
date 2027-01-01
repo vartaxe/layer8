@@ -310,8 +310,9 @@ foreach ($item in @($items | Where-Object { $counters.ContainsKey($_.Name) })) {
 }
 
 # Whole-site reports as the limited user. The count is the report's first number tile (tile_All), or its rows.
-function Get-SiteCount([string]$XmlText) {
+function Get-SiteCount([string]$XmlText, [string]$Report) {
     $x = [xml]$XmlText
+    if ($Report -eq 'Remote control sessions') { return @($x.SelectNodes("//@*[local-name()='List_Result']")).Count }
     $v = $x.DocumentElement.GetAttribute('tile_All')
     if ($v -match '\d') { [int]($v -replace '\D', '') } else { @($x.SelectNodes("//@*[local-name()='List_Name']")).Count }
 }
@@ -322,15 +323,15 @@ foreach ($item in @($items | Where-Object { $siteReports -contains $_.Name })) {
     if (-not $mine.Ok) { Add-Result FAIL "$rn, you" "didn't render: $($mine.Error)"; continue }
     $own = Get-Render -ReportPath $item.Path -Format XML -Query $q -Credential $AnalystCredential
     if (-not $own.Ok) { Add-Result FAIL "$rn, limited user" "didn't render: $($own.Error)"; continue }
-    $a = Get-SiteCount $mine.Text; $b = Get-SiteCount $own.Text
+    $a = Get-SiteCount $mine.Text $rn; $b = Get-SiteCount $own.Text $rn
     if ($rn -eq 'Slow collections') {
         if ($b -ge 1 -and $b -lt $a) { Add-Result PASS "$rn, limited user" "$b collection(s), fewer than your $a" } else { Add-Result FAIL "$rn, limited user" "$b collection(s); expected at least 1 and fewer than your $a" }
     } else { Add-Result INFO "$rn, limited user" "$b row(s) vs your $a (ConfigMgr decides these by role, not by collection)" }
     foreach ($pn in 'UserSIDs', 'UserTokenSIDs') {
         $r = Get-Render -ReportPath $item.Path -Format XML -Query ("$q&$pn=disabled").TrimStart('&') -Credential $AnalystCredential
         if (-not $r.Ok) { Add-Refusal "$rn, limited user, $pn=disabled on the URL" $r.Error }
-        elseif ((Get-SiteCount $r.Text) -le $b) { Add-Result PASS "$rn, limited user, $pn=disabled on the URL" 'no more than without it' }
-        else { Add-Result FAIL "$rn, limited user, $pn=disabled on the URL" "$(Get-SiteCount $r.Text) row(s): more than without it ($b). Role-based access leaks." }
+        elseif ((Get-SiteCount $r.Text $rn) -le $b) { Add-Result PASS "$rn, limited user, $pn=disabled on the URL" 'no more than without it' }
+        else { Add-Result FAIL "$rn, limited user, $pn=disabled on the URL" "$(Get-SiteCount $r.Text $rn) row(s): more than without it ($b). Role-based access leaks." }
     }
 }
 # Free text in the whole-site audit reports reaches SQL as a parameter, never as SQL.
@@ -341,8 +342,8 @@ foreach ($box in @(@('Who changed what', 'Who'), @('Remote control sessions', 'W
     foreach ($t in @('%', "'", "' OR 1=1 --")) {
         $r = Get-Render -ReportPath $rep.Path -Format XML -Query ("Days=180&$bn=" + [uri]::EscapeDataString($t))
         if (-not $r.Ok) { Add-Result FAIL "$rn, $bn=$t" "didn't render: $($r.Error)" }
-        elseif ((Get-SiteCount $r.Text) -eq 0) { Add-Result PASS "$rn, $bn=$t" 'no rows, as text' }
-        else { Add-Result FAIL "$rn, $bn=$t" "$(Get-SiteCount $r.Text) row(s); the text should match no name" }
+        elseif ((Get-SiteCount $r.Text $rn) -eq 0) { Add-Result PASS "$rn, $bn=$t" 'no rows, as text' }
+        else { Add-Result FAIL "$rn, $bn=$t" "$(Get-SiteCount $r.Text $rn) row(s); the text should match no name" }
     }
 }
 
